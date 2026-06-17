@@ -1,0 +1,16 @@
+.DS_Store
+.env
+.env.local
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+backend/target/
+coverage/
+*.log
+.terraform/
+.terraform.lock.hcl
+terraform.tfstate
+terraform.tfstate.*

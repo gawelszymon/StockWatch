@@ -1,0 +1,75 @@
+1. Product definition and target users
+    - Product: web application for following the chosen stocks companies
+    - Target users: people wnated to have a clear insight in the listed companies, focusing on its charts, excluding any other disruptive features.
+ 
+2. Use cases:
+    - People intersted in market who only wants follow only the chosen companies
+    - People tried by stocks application which bother us with excensive and overwhelmed UI
+    - The application needs to be adapted to excensive web traffic which is really importat case in stocks services, 
+      so the system has to works in critical situations with focous on high availability, and quick repsponse time since
+      market changes are time-varying.
+
+3. Functional requirementes:
+    - per user account (log in dashboard)
+    - watch list with followed companies (with the button responsible for displayin the company options like "show the stock chat" and
+      "remove from watch list")
+    - clicking the "show chart button" opens the new window with the company's chart, which represents the stock chart in the time domain,
+      the new window has also an option to move to the main, initial page 
+    - box for searching the companies which are accessible by some external API with the button for adding the companies to the watch list,
+      which is actibe only if the company is not in the watch list.
+    - the whole system needs to maintain the session after login
+
+4. Non-funcional requirementes:
+    - Performance (quick responses)
+    - High-availability
+    - Resiliance to networking failure
+    - CI/CD autiomations
+
+5. CAP theorem implementation:
+    - Consistency - REQUIRED
+    - Avaliability - REQUIRED
+    - Partition-tolerance - Optional (according to 2/3 rule)
+
+6. Architecture - Microservices
+    - Auth Service (signup/login)
+    - Watchlist service (add/remove followed companie) - per user watch list
+    - Market Data Service (integrates external stocks APIs - normalizes chart data, maybe some caching)
+    - API Gateway insted of BFF (Backend For Frontend is not required now since want to deploy our app only for the web)
+
+7. API
+    - REST API for CRUD - auth, watchlist, company search, chart history request
+    - SSE for the chart in real time updates (websocket would be better for the situation where the real time bidirectional communication is required,
+      but for our charts SEE is enough since it stands from Server-Sent Events)
+
+8. Endpoints
+    - Auth
+        POST /api/v1/auth/register
+        POST /api/v1/auth/login
+        POST /api/v1/auth/refresh
+        POST /api/v1/auth/logout
+        GET /api/v1/auth/me
+    
+    - Watchlist
+        GET /api/v1/watchlists/me
+        POST /api/v1/watchlists/me/items (add symbol)
+        DELETE /api/v1/watchlists/me/items/{symbol}
+
+    - Market data
+        GET /api/v1/companies/search?q=apple
+        GET /api/v1/markets/quotes?symbols=AAPL,MSFT
+        GET /api/v1/markets/charts/{symbol}?range=1D&interval=1m
+
+    - Real time data refreshing (SSE - Server Sent Event)
+        GET /api/v1/stream/prices?symbols=AAPL,MSFT
+        with header Content-Type: text/event-stream
+
+9. Developing:
+    - Backend: FastAPI, MySQL
+    - Frontend: React Vite
+
+10. Deploying and maintenance:
+    - Contenerization and virtualization: Docker
+    - Computing and clasterization: Kubernetes
+    - IaC: Terraform
+    - Cloud provider: terraform
+    - CI/CD: github actions

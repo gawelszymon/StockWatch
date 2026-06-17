@@ -1,0 +1,27 @@
+server:
+  port: 8000
+
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:mysql://localhost:3306/stock_watcher?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:stock_user}
+    password: ${DB_PASSWORD:stock_password}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+app:
+  environment: ${ENVIRONMENT:dev}
+  jwt-secret-key: ${JWT_SECRET_KEY:change-me-in-prod}
+  access-token-exp-minutes: ${ACCESS_TOKEN_EXP_MINUTES:30}
+  refresh-token-exp-days: ${REFRESH_TOKEN_EXP_DAYS:14}
+  alpha-vantage-api-key: ${ALPHA_VANTAGE_API_KEY:}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  cookie-secure: ${COOKIE_SECURE:false}

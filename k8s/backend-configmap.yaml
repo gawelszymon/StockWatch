@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: stock-watcher
+data:
+  ENVIRONMENT: "prod"
+  CORS_ORIGINS: "https://stock.example.com"
+  COOKIE_SECURE: "true"
+  ACCESS_TOKEN_EXP_MINUTES: "30"
+  REFRESH_TOKEN_EXP_DAYS: "14"

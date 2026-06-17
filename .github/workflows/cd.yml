@@ -1,0 +1,86 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_GITHUB_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Login to ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push backend image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_BACKEND_REPOSITORY: ${{ secrets.ECR_BACKEND_REPOSITORY }}
+        run: |
+          docker build -t $ECR_REGISTRY/$ECR_BACKEND_REPOSITORY:${GITHUB_SHA} ./backend
+          docker push $ECR_REGISTRY/$ECR_BACKEND_REPOSITORY:${GITHUB_SHA}
+          docker tag $ECR_REGISTRY/$ECR_BACKEND_REPOSITORY:${GITHUB_SHA} $ECR_REGISTRY/$ECR_BACKEND_REPOSITORY:latest
+          docker push $ECR_REGISTRY/$ECR_BACKEND_REPOSITORY:latest
+
+      - name: Build and push frontend image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_FRONTEND_REPOSITORY: ${{ secrets.ECR_FRONTEND_REPOSITORY }}
+        run: |
+          docker build -t $ECR_REGISTRY/$ECR_FRONTEND_REPOSITORY:${GITHUB_SHA} ./frontend
+          docker push $ECR_REGISTRY/$ECR_FRONTEND_REPOSITORY:${GITHUB_SHA}
+          docker tag $ECR_REGISTRY/$ECR_FRONTEND_REPOSITORY:${GITHUB_SHA} $ECR_REGISTRY/$ECR_FRONTEND_REPOSITORY:latest
+          docker push $ECR_REGISTRY/$ECR_FRONTEND_REPOSITORY:latest
+
+      - name: Update kubeconfig
+        run: aws eks update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }} --region ${{ secrets.AWS_REGION }}
+
+      - name: Apply manifests
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
+        run: |
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/backend-configmap.yaml
+          kubectl create secret generic backend-secret \
+            --namespace stock-watcher \
+            --from-literal=DATABASE_URL=$DATABASE_URL \
+            --from-literal=DB_USERNAME=$DB_USERNAME \
+            --from-literal=DB_PASSWORD=$DB_PASSWORD \
+            --from-literal=JWT_SECRET_KEY=$JWT_SECRET_KEY \
+            --from-literal=ALPHA_VANTAGE_API_KEY=$ALPHA_VANTAGE_API_KEY \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl apply -f k8s/backend-service.yaml
+          kubectl apply -f k8s/backend-deployment.yaml
+          kubectl apply -f k8s/frontend-service.yaml
+          kubectl apply -f k8s/frontend-deployment.yaml
+          kubectl apply -f k8s/ingress.yaml
+
+      - name: Update runtime image tags
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_BACKEND_REPOSITORY: ${{ secrets.ECR_BACKEND_REPOSITORY }}
+          ECR_FRONTEND_REPOSITORY: ${{ secrets.ECR_FRONTEND_REPOSITORY }}
+        run: |
+          kubectl set image deployment/backend backend=$ECR_REGISTRY/$ECR_BACKEND_REPOSITORY:${GITHUB_SHA} -n stock-watcher
+          kubectl set image deployment/frontend frontend=$ECR_REGISTRY/$ECR_FRONTEND_REPOSITORY:${GITHUB_SHA} -n stock-watcher
+
+      - name: Set rollout status
+        run: |
+          kubectl rollout status deployment/backend -n stock-watcher --timeout=180s
+          kubectl rollout status deployment/frontend -n stock-watcher --timeout=180s
