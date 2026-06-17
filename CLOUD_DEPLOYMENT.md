@@ -1,6 +1,6 @@
 # Cloud Deployment and Maintenance Guide (Step-by-Step)
 
-This guide is now fully aligned with the current stack:
+Aligned with the current stack:
 
 - Backend: Spring Boot
 - Frontend: React/Vite
@@ -12,14 +12,9 @@ This guide is now fully aligned with the current stack:
 
 ---
 
-## 1) Deployment Modes
+## 1) Deployment Model
 
-There are two supported Kubernetes modes:
-
-1. **Production mode (recommended)**: EKS + RDS (managed DB)
-2. **Learning mode (optional)**: EKS + in-cluster MySQL StatefulSet
-
-Production mode is the default in CI/CD and in this document.
+**Production mode (EKS + RDS managed MySQL)**.
 
 ---
 
@@ -27,7 +22,6 @@ Production mode is the default in CI/CD and in this document.
 
 - Infra (AWS): `infra/terraform`
 - K8s manifests (production): `k8s/kustomization.yaml`
-- K8s manifests (learning with MySQL pod): `k8s/kustomization.learning.yaml`
 - CI: `.github/workflows/ci.yml`
 - CD: `.github/workflows/cd.yml`
 
@@ -88,7 +82,7 @@ These values are required in later steps.
 ## 5) Connect to EKS Cluster
 
 ```bash
-aws eks update-kubeconfig --name <eks_cluster_name> --region <aws_region>
+aws eks update-kubeconfig --name stock-watcher-eks --region eu-central-1
 kubectl get nodes
 ```
 
@@ -135,11 +129,11 @@ kubectl create namespace stock-watcher --dry-run=client -o yaml | kubectl apply 
 
 kubectl create secret generic backend-secret \
   --namespace stock-watcher \
-  --from-literal=DATABASE_URL='jdbc:mysql://<rds-endpoint>:3306/stock_watcher?useSSL=true&serverTimezone=UTC' \
+  --from-literal=DATABASE_URL='jdbc:mysql://stock-watcher-mysql.ctu6y464aubh.eu-central-1.rds.amazonaws.com:3306/stock_watcher?useSSL=true&serverTimezone=UTC' \
   --from-literal=DB_USERNAME='stock_user' \
-  --from-literal=DB_PASSWORD='<db-password>' \
-  --from-literal=JWT_SECRET_KEY='<strong-secret>' \
-  --from-literal=ALPHA_VANTAGE_API_KEY='' \
+  --from-literal=DB_PASSWORD='aaa' \
+  --from-literal=JWT_SECRET_KEY='aaa' \
+  --from-literal=ALPHA_VANTAGE_API_KEY='aaa' \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 
@@ -169,13 +163,13 @@ docker push <backend_ecr_repository_url>:v1
 Frontend:
 
 ```bash
-docker build -t <frontend_ecr_repository_url>:v1 ./frontend
-docker push <frontend_ecr_repository_url>:v1
+docker build -t 942663256548.dkr.ecr.eu-central-1.amazonaws.com/stock-watcher-frontend:v1 ./frontend
+docker push 942663256548.dkr.ecr.eu-central-1.amazonaws.com/stock-watcher-frontend:v1
 ```
 
 ---
 
-## 9) Deploy to Kubernetes (Production mode)
+## 9) Deploy to Kubernetes
 
 Apply base manifests:
 
@@ -225,7 +219,7 @@ kubectl get pods -n stock-watcher
 
 ---
 
-## 11) GitHub Actions CI/CD (Production mode)
+## 11) GitHub Actions CI/CD
 
 ### CI (`ci.yml`)
 
@@ -256,30 +250,7 @@ kubectl get pods -n stock-watcher
 
 ---
 
-## 12) Learning Mode (Optional In-Cluster MySQL)
-
-Use this mode only for experiments, not production.
-
-1. Create `mysql-secret` from `k8s/mysql-secret.example.yaml`
-2. Apply MySQL manifests:
-   ```bash
-   kubectl apply -f k8s/mysql-service.yaml
-   kubectl apply -f k8s/mysql-statefulset.yaml
-   ```
-3. Point backend `DATABASE_URL` to:
-   `jdbc:mysql://mysql.stock-watcher.svc.cluster.local:3306/stock_watcher?...`
-
-Or use:
-
-```bash
-kubectl apply -k k8s --dry-run=client
-kubectl apply -f k8s/mysql-service.yaml
-kubectl apply -f k8s/mysql-statefulset.yaml
-```
-
----
-
-## 13) Maintenance Runbook (Practical)
+## 12) Maintenance Runbook (Practical)
 
 Daily checks:
 
@@ -304,7 +275,7 @@ Operational cadence:
 
 ---
 
-## 14) Go-Live Checklist
+## 13) Go-Live Checklist
 
 - [ ] Terraform state has remote backend + locking
 - [ ] RDS backups enabled and restore tested
