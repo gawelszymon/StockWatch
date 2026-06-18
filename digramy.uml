@@ -1,0 +1,94 @@
+@startuml
+title Stock Watcher - API Flow (logowanie, watchlista, rynek, SSE)
+
+actor Uzytkownik as User
+participant "Frontend (React)" as FE
+participant "Ingress NGINX" as Ingress
+participant "Backend API (Spring Boot)" as BE
+database "MySQL / RDS" as DB
+participant "Alpha Vantage API" as Alpha
+
+== Logowanie ==
+User -> FE: Wpisuje email i haslo
+FE -> Ingress: POST /api/v1/auth/login
+Ingress -> BE: Forward request
+BE -> DB: Walidacja uzytkownika
+DB --> BE: User + password_hash
+BE --> Ingress: 200 + cookies (JWT)
+Ingress --> FE: 200 OK
+FE --> User: Dostep do dashboardu
+
+== Watchlista ==
+User -> FE: Dodaj spolke do watchlisty
+FE -> Ingress: POST /api/v1/watchlists/me/items
+Ingress -> BE: Forward request
+BE -> DB: INSERT watchlist_item
+DB --> BE: Potwierdzenie zapisu
+BE --> Ingress: 201 Created
+Ingress --> FE: item dodany
+
+FE -> Ingress: GET /api/v1/watchlists/me
+Ingress -> BE: Forward request
+BE -> DB: SELECT watchlist_items by user_id
+DB --> BE: Lista pozycji
+BE --> Ingress: 200 + watchlista
+Ingress --> FE: Dane watchlisty
+
+== Wyszukiwanie spolki ==
+User -> FE: Szuka symbolu spolki
+FE -> Ingress: GET /api/v1/companies/search?q=...
+Ingress -> BE: Forward request
+BE -> Alpha: GET /query?function=SYMBOL_SEARCH&keywords=...&apikey=...
+Alpha --> BE: bestMatches
+BE --> Ingress: 200 + wyniki
+Ingress --> FE: Lista znalezionych spolek
+
+== Wykres i stream cen ==
+FE -> Ingress: GET /api/v1/markets/charts/{symbol}
+Ingress -> BE: Forward request
+BE --> Ingress: 200 + punkty wykresu
+Ingress --> FE: Dane chart
+
+FE -> Ingress: GET /api/v1/stream/prices?symbols=...
+Ingress -> BE: SSE subscription
+loop co 2 sekundy
+  BE --> FE: event: prices
+end
+
+@enduml
+
+@startuml
+title Stock Watcher - Architektura bazodanowa (JPA / MySQL)
+
+hide methods
+hide stereotypes
+skinparam classAttributeIconSize 0
+
+entity "users" as users {
+  * id : BIGINT <<PK>>
+  --
+  email : VARCHAR(255) <<UNIQUE>>
+  password_hash : VARCHAR(255)
+  created_at : TIMESTAMP
+}
+
+entity "watchlist_items" as watchlist_items {
+  * id : BIGINT <<PK>>
+  --
+  user_id : BIGINT <<FK>>
+  symbol : VARCHAR(16)
+  company_name : VARCHAR(255)
+  created_at : TIMESTAMP
+  --
+  UNIQUE(user_id, symbol)
+}
+
+users ||--o{ watchlist_items : "1:N"
+
+note right of watchlist_items
+  Ograniczenie UNIQUE(user_id, symbol)
+  zapobiega duplikatom tej samej spolki
+  w watchliscie jednego uzytkownika.
+end note
+
+@enduml
