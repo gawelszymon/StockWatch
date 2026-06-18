@@ -14,7 +14,8 @@ import java.util.List;
 import java.util.Random;
 
 // Serwis danych rynkowych:
-// wyszukiwanie spółek (API zewnętrzne lub fallback), quote/chart i dane do strumienia SSE.
+// - wyszukiwanie spółek: realne zapytanie do Alpha Vantage (SYMBOL_SEARCH),
+// - quote/chart/stream.
 @Service
 public class MarketService {
     private static final List<MarketDtos.CompanySearchResult> MOCK_COMPANIES = List.of(
@@ -39,6 +40,8 @@ public class MarketService {
     @TrackEvent("market.search")
     public List<MarketDtos.CompanySearchResult> searchCompanies(String query) {
         String lowered = query.toLowerCase();
+        // Brak klucza API => tryb lokalny/offline.
+        // Zwracamy wynik filtrowany z listy testowej, żeby UI działał bez zewnętrznego API.
         if (appProperties.alphaVantageApiKey() == null || appProperties.alphaVantageApiKey().isBlank()) {
             return MOCK_COMPANIES.stream()
                     .filter(company -> company.symbol().toLowerCase().contains(lowered)
@@ -46,6 +49,9 @@ public class MarketService {
                     .toList();
         }
         try {
+            // Komunikacja z Alpha Vantage:
+            // GET https://www.alphavantage.co/query?function=SYMBOL_SEARCH&keywords={query}&apikey={key}
+            // `keywords` to fraza wpisana przez użytkownika (symbol lub nazwa spółki).
             String body = restClient.get()
                     .uri(uriBuilder -> uriBuilder
                             .scheme("https")
@@ -58,9 +64,12 @@ public class MarketService {
                     .retrieve()
                     .body(String.class);
             JsonNode root = objectMapper.readTree(body);
+            // Alpha zwraca listę kandydatów w polu `bestMatches`.
             JsonNode matches = root.path("bestMatches");
             List<MarketDtos.CompanySearchResult> results = new ArrayList<>();
             for (JsonNode item : matches) {
+                // Nazwy pól są zgodne 1:1 z payloadem Alpha Vantage:
+                // `1. symbol`, `2. name`, dlatego mapujemy je ręcznie.
                 String symbol = item.path("1. symbol").asText();
                 String name = item.path("2. name").asText();
                 if (!symbol.isBlank() && !name.isBlank()) {
@@ -69,6 +78,9 @@ public class MarketService {
             }
             return results;
         } catch (Exception ex) {
+            // Fallback bezpieczeństwa:
+            // przy błędzie sieci/parsowania/rate limitu Alpha zwracamy dane lokalne,
+            // żeby endpoint nie był twardo niedostępny dla frontendu.
             return MOCK_COMPANIES.stream()
                     .filter(company -> company.symbol().toLowerCase().contains(lowered)
                             || company.name().toLowerCase().contains(lowered))
@@ -77,6 +89,7 @@ public class MarketService {
     }
 
     public List<MarketDtos.QuoteResponse> getQuotes(List<String> symbols) {
+        // Mock cen (deterministyczny per symbol + czas), brak wywołania Alpha Vantage.
         OffsetDateTime now = OffsetDateTime.now();
         List<MarketDtos.QuoteResponse> quotes = new ArrayList<>();
         for (String symbol : symbols) {
@@ -92,6 +105,7 @@ public class MarketService {
     }
 
     public MarketDtos.ChartResponse getChart(String symbol, String range, String interval) {
+        // Mock punktów wykresu, brak wywołania Alpha Vantage.
         int pointsCount = 120;
         int stepMinutes = "1m".equals(interval) ? 1 : 5;
         OffsetDateTime start = OffsetDateTime.now().minusMinutes((long) pointsCount * stepMinutes);

@@ -52,8 +52,6 @@ Dostęp do bazy jest realizowany przez warstwę **ORM**: **Spring Data JPA + Hib
 
 ## 4) Technologia Jakarta i jej użycie w projekcie
 
-### Czym jest Jakarta?
-
 **Jakarta (Jakarta EE)** to standard Java dla aplikacji serwerowych (web, API, persistence, walidacja, servlet itp.).  
 W praktyce w nowoczesnych projektach (jak Spring Boot 3+) najczęściej korzysta się z API `jakarta.*`, a framework (tu Spring) dostarcza implementację i integrację.
 
@@ -63,7 +61,7 @@ Najważniejsze cechy Jakarta używane tutaj:
 - **Jakarta Servlet** - obsługa elementów HTTP na poziomie serwera (np. `HttpServletResponse`).
 - **Standaryzacja API** - kod bazuje na standardzie (`jakarta.*`), a nie na vendor-specific API.
 
-### Czym jest JPA?
+### JPA?
 
 **JPA (Jakarta Persistence API)** to standard mapowania obiektowo-relacyjnego (ORM) w Javie.  
 Pozwala opisywać dane jako klasy/encje (`@Entity`) i relacje między nimi, a framework (np. Hibernate) tłumaczy to na operacje SQL wykonywane na bazie danych.

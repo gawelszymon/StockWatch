@@ -24,6 +24,8 @@ app:
   jwt-secret-key: ${JWT_SECRET_KEY:change-me-in-prod}
   access-token-exp-minutes: ${ACCESS_TOKEN_EXP_MINUTES:30}
   refresh-token-exp-days: ${REFRESH_TOKEN_EXP_DAYS:14}
+  # Klucz do zewnętrznego API Alpha Vantage (wyszukiwarka spółek).
+  # Gdy pusty, backend przełącza się na lokalny fallback z danymi mock.
   alpha-vantage-api-key: ${ALPHA_VANTAGE_API_KEY:}
   cors-origins: ${CORS_ORIGINS:http://localhost:5173}
   cookie-secure: ${COOKIE_SECURE:false}
