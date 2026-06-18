@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Map;
 
+// Globalny handler wyjątków dla kontrolerów REST:
+// mapuje wyjątki aplikacji/walidacji na spójne odpowiedzi JSON dla klienta.
 @RestControllerAdvice
 public class ApiExceptionHandler {
 

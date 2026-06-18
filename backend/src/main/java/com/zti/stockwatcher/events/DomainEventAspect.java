@@ -10,6 +10,10 @@ import org.springframework.stereotype.Component;
 
 import java.time.OffsetDateTime;
 
+// Aspekt AOP:
+// - przechwytuje metody oznaczone @TrackEvent,
+// - publikuje DomainEvent z wynikiem wykonania,
+// - zapisuje zdarzenie w logach (INFO/WARN) do debugowania i śledzenia.
 @Aspect
 @Component
 public class DomainEventAspect {

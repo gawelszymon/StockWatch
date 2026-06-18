@@ -6,6 +6,8 @@ import com.zti.stockwatcher.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+// Serwis autoryzacji kontekstowej:
+// zamienia token z cookie na obiekt User albo rzuca 401, jeśli token jest niepoprawny.
 @Service
 public class AuthContextService {
     private final JwtService jwtService;

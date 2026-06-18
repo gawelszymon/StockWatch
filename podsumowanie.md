@@ -102,3 +102,19 @@ Kluczowe pakiety:
 
 Konfiguracja środowiska:
 - `backend/src/main/resources/application.yml` - datasource/JPA i pozostałe ustawienia runtime.
+
+## 5) Logowanie, debugowanie i śledzenie aplikacji
+
+W projekcie logowanie jest realizowane głównie przez mechanizm **eventów domenowych** oparty o AOP (Aspect-Oriented Programming):
+- Metody biznesowe są oznaczane adnotacją `@TrackEvent` (np. logowanie użytkownika, rejestracja, operacje watchlisty, wyszukiwanie rynku).
+- Aspekt [DomainEventAspect](backend/src/main/java/com/zti/stockwatcher/events/DomainEventAspect.java) przechwytuje wywołanie metody, publikuje `DomainEvent`, a następnie zapisuje log:
+  - `INFO` dla sukcesu,
+  - `WARN` dla błędu (z treścią komunikatu wyjątku).
+
+**Najważniejsze miejsca w kodzie:**
+- [TrackEvent](backend/src/main/java/com/zti/stockwatcher/events/TrackEvent.java)
+- [DomainEvent](backend/src/main/java/com/zti/stockwatcher/events/DomainEvent.java)
+- [DomainEventAspect](backend/src/main/java/com/zti/stockwatcher/events/DomainEventAspect.java)
+- Przykłady użycia adnotacji: [AuthService](backend/src/main/java/com/zti/stockwatcher/service/AuthService.java), [WatchlistService](backend/src/main/java/com/zti/stockwatcher/service/WatchlistService.java), [MarketService](backend/src/main/java/com/zti/stockwatcher/service/MarketService.java)
+
+W Kubernetes logi backendu pobiera się standardowo z podów/deploymentu (np. `kubectl logs deployment/backend -n stock-watcher`), a stan aplikacji do monitorowania i debugowania dostępności wspiera endpoint zdrowia [HealthController](backend/src/main/java/com/zti/stockwatcher/api/HealthController.java) (`/healthz`) używany też przez readiness/liveness probe w [backend-deployment.yaml](k8s/backend-deployment.yaml).

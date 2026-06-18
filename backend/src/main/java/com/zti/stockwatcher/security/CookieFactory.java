@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
+// Komponent do centralnego ustawiania i czyszczenia ciasteczek auth
+// (access_token / refresh_token) z właściwymi flagami bezpieczeństwa.
 @Component
 public class CookieFactory {
     private final AppProperties appProperties;

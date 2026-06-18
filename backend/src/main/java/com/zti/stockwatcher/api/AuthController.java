@@ -34,6 +34,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    // DTO usage:
+    // - wejście: AuthDtos.LoginRequest (payload z frontendu, walidowany przez @Valid)
+    // - wyjście: AuthDtos.AuthResponse (ustrukturyzowana odpowiedź API)
     public AuthDtos.AuthResponse login(
             @Valid @RequestBody AuthDtos.LoginRequest request,
             HttpServletResponse response

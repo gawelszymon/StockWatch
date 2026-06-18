@@ -31,6 +31,7 @@ public class StreamController {
     }
 
     @GetMapping(value = "/prices", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    // Endpoint SSE: po autoryzacji utrzymuje otwarte połączenie i cyklicznie wysyła eventy "prices".
     public SseEmitter streamPrices(
             @CookieValue(value = "access_token", required = false) String accessToken,
             @RequestParam("symbols") String symbols
@@ -42,9 +43,11 @@ public class StreamController {
                 .map(String::toUpperCase)
                 .toList();
 
+        // 0L = brak limitu czasu po stronie emitera (połączenie zamykamy ręcznie przy timeout/error/completion).
         SseEmitter emitter = new SseEmitter(0L);
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 
+        // Co 2 sekundy pobieramy dane i pushujemy je do klienta przez SSE.
         scheduler.scheduleAtFixedRate(() -> {
             try {
                 List<MarketDtos.PriceEvent> payload = marketService.streamPrices(parsedSymbols);

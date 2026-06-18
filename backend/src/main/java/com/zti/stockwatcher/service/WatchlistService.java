@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+// Logika biznesowa watchlisty użytkownika:
+// pobieranie listy, dodawanie pozycji i usuwanie pozycji.
 @Service
 public class WatchlistService {
     private final WatchlistItemRepository watchlistItemRepository;

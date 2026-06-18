@@ -28,6 +28,7 @@ public class WatchlistController {
     }
 
     @PostMapping("/me/items")
+    // Przebieg: walidacja requestu -> autoryzacja z cookie -> zapis w serwisie -> HTTP 201.
     public ResponseEntity<WatchlistDtos.WatchlistItemResponse> addItem(
             @CookieValue(value = "access_token", required = false) String accessToken,
             @Valid @RequestBody WatchlistDtos.AddWatchlistItemRequest request

@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 
 import java.time.OffsetDateTime;
 
+// Encja JPA pojedynczej pozycji watchlisty.
+// Łączy się relacją ManyToOne z użytkownikiem i ma unikalność (user_id, symbol).
 @Entity
 @Table(
         name = "watchlist_items",

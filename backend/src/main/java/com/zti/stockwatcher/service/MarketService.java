@@ -13,6 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+// Serwis danych rynkowych:
+// wyszukiwanie spółek (API zewnętrzne lub fallback), quote/chart i dane do strumienia SSE.
 @Service
 public class MarketService {
     private static final List<MarketDtos.CompanySearchResult> MOCK_COMPANIES = List.of(

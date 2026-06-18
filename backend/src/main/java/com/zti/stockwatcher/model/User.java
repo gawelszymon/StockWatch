@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 
 import java.time.OffsetDateTime;
 
+// Encja JPA reprezentująca użytkownika w tabeli "users".
+// To model persystencji (DB), a nie obiekt API - do API służą DTO.
 @Entity
 @Table(name = "users")
 public class User {

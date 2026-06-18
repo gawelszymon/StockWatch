@@ -11,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
 
+// Serwis odpowiedzialny za JWT:
+// tworzenie access/refresh tokenów oraz odczyt userId z tokenu po weryfikacji podpisu.
 @Service
 public class JwtService {
     private final SecretKey secretKey;

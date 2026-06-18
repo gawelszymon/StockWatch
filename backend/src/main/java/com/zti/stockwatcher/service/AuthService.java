@@ -16,6 +16,8 @@ import javax.crypto.spec.PBEKeySpec;
 import java.security.GeneralSecurityException;
 import java.util.Base64;
 
+// Logika biznesowa uwierzytelniania:
+// rejestracja, logowanie, odświeżanie tokenów oraz migracja legacy hashy haseł.
 @Service
 public class AuthService {
     private final UserRepository userRepository;
